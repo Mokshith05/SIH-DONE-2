@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,16 +20,25 @@ const ReportIssue = () => {
     location: "",
     photo: null as File | null
   });
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (formData.photo) {
+      const objectUrl = URL.createObjectURL(formData.photo);
+      setPhotoPreviewUrl(objectUrl);
+      return () => URL.revokeObjectURL(objectUrl);
+    } else {
+      setPhotoPreviewUrl(null);
+    }
+  }, [formData.photo]);
+
+  // Must match DB CHECK constraint in migrations: ('pothole','streetlight','garbage','water','traffic','other')
   const categories = [
     { value: "pothole", label: "Pothole" },
-    { value: "streetlight", label: "Streetlight Issue" },
-    { value: "garbage", label: "Garbage/Waste" },
-    { value: "graffiti", label: "Graffiti" },
-    { value: "traffic", label: "Traffic Signal" },
-    { value: "sidewalk", label: "Sidewalk Issue" },
-    { value: "park", label: "Park Maintenance" },
-    { value: "water", label: "Water Issue" },
+    { value: "streetlight", label: "Streetlight" },
+    { value: "garbage", label: "Garbage" },
+    { value: "water", label: "Water" },
+    { value: "traffic", label: "Traffic" },
     { value: "other", label: "Other" }
   ];
 
@@ -70,6 +79,13 @@ const ReportIssue = () => {
         locationAddress = `Coordinates: ${formData.location}`;
       }
 
+      // Normalize/validate category against DB constraint
+      const allowedCategories = ["pothole","streetlight","garbage","water","traffic","other"] as const;
+      let categoryForInsert = formData.category;
+      if (!allowedCategories.includes(categoryForInsert as any)) {
+        categoryForInsert = 'other';
+      }
+
       // Upload photo if provided
       let photoUrl = null;
       if (formData.photo) {
@@ -86,10 +102,8 @@ const ReportIssue = () => {
             console.error('Error uploading photo:', uploadError);
             // Don't show error toast for storage issues, just continue without photo
           } else {
-            const { data: { publicUrl } } = supabase.storage
-              .from('issue-photos')
-              .getPublicUrl(filePath);
-            photoUrl = publicUrl;
+            // Store the storage file path (more reliable for private buckets). We'll sign it when viewing.
+            photoUrl = filePath;
           }
         } catch (error) {
           console.error('Error uploading photo:', error);
@@ -102,8 +116,8 @@ const ReportIssue = () => {
         .from('issues')
         .insert({
           user_id: user.id,
-          title: `${formData.category.charAt(0).toUpperCase() + formData.category.slice(1)} Issue`,
-          category: formData.category,
+          title: `${formData.category ? formData.category.charAt(0).toUpperCase() + formData.category.slice(1) : 'Civic'} Issue`,
+          category: categoryForInsert,
           description: formData.description,
           location_address: locationAddress,
           location_lat: locationLat,
@@ -134,12 +148,14 @@ const ReportIssue = () => {
         location: "",
         photo: null
       });
+      setPhotoPreviewUrl(null);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error submitting issue:', error);
+      const msg = error?.message || 'There was an error submitting your issue. Please try again.';
       toast({
         title: "Submission Failed",
-        description: "There was an error submitting your issue. Please try again.",
+        description: msg,
         variant: "destructive"
       });
     } finally {
@@ -150,6 +166,15 @@ const ReportIssue = () => {
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Optional size guard: 10MB
+      if (file.size > 10 * 1024 * 1024) {
+        toast({
+          title: "File too large",
+          description: "Please upload an image up to 10MB.",
+          variant: "destructive",
+        });
+        return;
+      }
       setFormData({ ...formData, photo: file });
     }
   };
@@ -221,7 +246,10 @@ const ReportIssue = () => {
               {/* Photo Upload */}
               <div className="space-y-2">
                 <Label htmlFor="photo">Upload Photo</Label>
-                <div className="border-2 border-dashed border-input-border rounded-lg p-6 text-center">
+                <div
+                  className="border-2 border-dashed border-input-border rounded-lg p-6 text-center cursor-pointer"
+                  onClick={() => document.getElementById('photo')?.click()}
+                >
                   <input
                     id="photo"
                     type="file"
@@ -229,19 +257,25 @@ const ReportIssue = () => {
                     onChange={handlePhotoUpload}
                     className="hidden"
                   />
-                  <Label htmlFor="photo" className="cursor-pointer">
-                    <div className="flex flex-col items-center gap-3">
-                      <Upload className="w-12 h-12 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm font-medium text-foreground">
-                          {formData.photo ? formData.photo.name : "Click to upload a photo"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          PNG, JPG, GIF up to 10MB
-                        </p>
-                      </div>
+                  <div className="flex flex-col items-center gap-3">
+                    <Upload className="w-12 h-12 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        {formData.photo ? formData.photo.name : "Click to upload a photo"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        PNG, JPG, GIF up to 10MB
+                      </p>
                     </div>
-                  </Label>
+                    {photoPreviewUrl && (
+                      <div className="mt-3 w-full">
+                        <div className="aspect-video overflow-hidden rounded-lg border border-border bg-muted">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={photoPreviewUrl} alt="Preview" className="w-full h-full object-cover" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 

@@ -3,8 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MapPin, FileText, TrendingUp, Shield, Users, Clock } from "lucide-react";
 import heroImage from "@/assets/hero-city.jpg";
+import { useAuth } from "@/hooks/useAuth";
 
 const Home = () => {
+  const { isAdmin } = useAuth();
+
   const features = [
     {
       icon: FileText,
@@ -24,7 +27,7 @@ const Home = () => {
       description: "Municipal staff can manage, assign, and resolve issues efficiently.",
       link: "/admin"
     }
-  ];
+  ].filter((f) => !(isAdmin && f.link === "/report"));
 
   const stats = [
     { label: "Issues Resolved", value: "2,847", icon: TrendingUp },
@@ -51,12 +54,14 @@ const Home = () => {
             Report civic issues, track their resolution, and help build stronger communities through transparent civic engagement.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center animate-scale-in">
-            <Link to="/report">
-              <Button size="lg" className="btn-hero text-lg px-8 py-4">
-                <FileText className="w-5 h-5 mr-2" />
-                Report an Issue
-              </Button>
-            </Link>
+            {!isAdmin && (
+              <Link to="/report">
+                <Button size="lg" className="btn-hero text-lg px-8 py-4">
+                  <FileText className="w-5 h-5 mr-2" />
+                  Report an Issue
+                </Button>
+              </Link>
+            )}
             <Link to="/track">
               <Button size="lg" variant="outline" className="btn-outline-hero text-lg px-8 py-4 border-white text-white hover:bg-white hover:text-primary">
                 <MapPin className="w-5 h-5 mr-2" />
@@ -125,12 +130,14 @@ const Home = () => {
           <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
             Join thousands of citizens working together to improve their communities. Report your first issue today.
           </p>
-          <Link to="/report">
-            <Button size="lg" variant="secondary" className="text-lg px-8 py-4 hover:shadow-strong transition-all duration-300">
-              <FileText className="w-5 h-5 mr-2" />
-              Get Started Now
-            </Button>
-          </Link>
+          {!isAdmin && (
+            <Link to="/report">
+              <Button size="lg" variant="secondary" className="text-lg px-8 py-4 hover:shadow-strong transition-all duration-300">
+                <FileText className="w-5 h-5 mr-2" />
+                Get Started Now
+              </Button>
+            </Link>
+          )}
         </div>
       </section>
     </div>

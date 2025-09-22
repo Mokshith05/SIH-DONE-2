@@ -20,6 +20,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/integrations/supabase/types";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 // Mock data for admin dashboard
 const mockStats = {
@@ -74,6 +76,33 @@ const AdminDashboard = () => {
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [issues, setIssues] = useState<Tables<'issues'>[]>([]);
   const [loading, setLoading] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState<Tables<'issues'> | null>(null);
+  const [notesDraft, setNotesDraft] = useState<string>("");
+  const [signedPhotoUrl, setSignedPhotoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const generateSignedUrl = async () => {
+      try {
+        setSignedPhotoUrl(null);
+        if (!selectedIssue?.photo_url) return;
+        const pathOrUrl = selectedIssue.photo_url as string;
+        if (pathOrUrl.startsWith('issue-photos/')) {
+          const { data, error } = await supabase
+            .storage
+            .from('issue-photos')
+            .createSignedUrl(pathOrUrl, 60 * 10); // 10 minutes
+          if (error) throw error;
+          setSignedPhotoUrl(data.signedUrl);
+        } else {
+          setSignedPhotoUrl(pathOrUrl);
+        }
+      } catch (err) {
+        console.error('Failed to generate signed URL', err);
+      }
+    };
+    generateSignedUrl();
+  }, [selectedIssue]);
 
   useEffect(() => {
     loadIssues();
@@ -421,7 +450,7 @@ const AdminDashboard = () => {
                       <div className="space-y-2">
                         <label className="text-sm font-medium">Actions</label>
                         <div className="flex gap-2">
-                          <Button size="sm" variant="outline">
+                          <Button size="sm" variant="outline" onClick={() => { setSelectedIssue(issue); setDetailsOpen(true); }}>
                             View Details
                           </Button>
                           <Button size="sm">
@@ -437,6 +466,156 @@ const AdminDashboard = () => {
                 <Card className="card-premium"><CardContent className="p-6">No issues yet.</CardContent></Card>
               )}
             </div>
+
+            {/* Details Dialog */}
+            <Dialog open={detailsOpen} onOpenChange={(open) => { setDetailsOpen(open); if (!open) setSelectedIssue(null); }}>
+              <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                  <DialogTitle>Issue Details {selectedIssue ? `#${selectedIssue.id}` : ""}</DialogTitle>
+                  <DialogDescription>
+                    View the submitted photo and metadata for this issue.
+                  </DialogDescription>
+                </DialogHeader>
+
+                {selectedIssue && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <div className="aspect-video overflow-hidden rounded-lg border border-border bg-muted flex items-center justify-center">
+                        {selectedIssue.photo_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={signedPhotoUrl || ''}
+                            alt="Issue photo"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="text-sm text-muted-foreground p-4 text-center">
+                            No photo was attached to this report.
+                          </div>
+                        )}
+                      </div>
+                      {selectedIssue.photo_url && (
+                        <div className="mt-2">
+                          <a href={signedPhotoUrl || undefined} target="_blank" rel="noreferrer" className="text-sm underline">
+                            Open full image in new tab
+                          </a>
+                          <div className="mt-2 flex gap-2">
+                            <Button variant="outline" size="sm" onClick={() => {
+                              try {
+                                const a = document.createElement('a');
+                                const url = signedPhotoUrl || '';
+                                if (!url) return;
+                                a.href = url;
+                                a.download = `issue-${selectedIssue.id}.jpg`;
+                                a.click();
+                              } catch {}
+                            }}>Download Image</Button>
+                            <Button variant="outline" size="sm" onClick={async () => {
+                              try {
+                                const url = signedPhotoUrl || '';
+                                if (!url) return;
+                                await navigator.clipboard.writeText(url);
+                                toast({ title: 'Image link copied' });
+                              } catch (err: any) {
+                                toast({ variant: 'destructive', title: 'Copy failed' });
+                              }
+                            }}>Copy Link</Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-3 text-sm">
+                      <div>
+                        <span className="font-medium">Description:</span>
+                        <p className="text-muted-foreground mt-1">{selectedIssue.description}</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <span className="font-medium">Category:</span>
+                          <p className="text-muted-foreground">{selectedIssue.category}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium">Priority:</span>
+                          <p className="text-muted-foreground">{selectedIssue.priority}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium">Status:</span>
+                          <p className="text-muted-foreground">{selectedIssue.status}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium">Department:</span>
+                          <p className="text-muted-foreground">{selectedIssue.assigned_department || 'Unassigned'}</p>
+                        </div>
+                      </div>
+                      <div>
+                        <span className="font-medium">Location:</span>
+                        <p className="text-muted-foreground">{selectedIssue.location_address || 'Not specified'}</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <span className="font-medium">Submitted:</span>
+                          <p className="text-muted-foreground">{new Date(selectedIssue.created_at).toLocaleString()}</p>
+                        </div>
+                        <div>
+                          <span className="font-medium">Last Updated:</span>
+                          <p className="text-muted-foreground">{new Date(selectedIssue.updated_at).toLocaleString()}</p>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <span className="font-medium">Admin Notes:</span>
+                        <Textarea
+                          value={notesDraft}
+                          onChange={(e) => setNotesDraft(e.target.value)}
+                          placeholder="Write internal remarks for coordination..."
+                        />
+                        <div className="flex gap-2">
+                          <Button size="sm" onClick={async () => {
+                            if (!selectedIssue) return;
+                            try {
+                              const { error } = await supabase
+                                .from('issues')
+                                .update({ admin_notes: notesDraft })
+                                .eq('id', selectedIssue.id);
+                              if (error) throw error;
+                              setIssues(prev => prev.map(i => i.id === selectedIssue.id ? { ...i, admin_notes: notesDraft } : i));
+                              setSelectedIssue({ ...selectedIssue, admin_notes: notesDraft });
+                              toast({ title: 'Notes saved' });
+                            } catch (err: any) {
+                              toast({ variant: 'destructive', title: 'Save failed', description: err.message });
+                            }
+                          }}>Save Notes</Button>
+                          <Button variant="outline" size="sm" onClick={() => setNotesDraft(selectedIssue?.admin_notes || "")}>Reset</Button>
+                          <Button variant="outline" size="sm" onClick={() => {
+                            if (!selectedIssue) return;
+                            const exportObj = {
+                              id: selectedIssue.id,
+                              category: selectedIssue.category,
+                              description: selectedIssue.description,
+                              location_address: selectedIssue.location_address,
+                              priority: selectedIssue.priority,
+                              status: selectedIssue.status,
+                              assigned_department: selectedIssue.assigned_department,
+                              admin_notes: notesDraft,
+                              created_at: selectedIssue.created_at,
+                              updated_at: selectedIssue.updated_at,
+                              photo_url: selectedIssue.photo_url,
+                            };
+                            const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `issue-${selectedIssue.id}.json`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          }}>Export JSON</Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </DialogContent>
+            </Dialog>
           </TabsContent>
 
           {/* Analytics Tab */}

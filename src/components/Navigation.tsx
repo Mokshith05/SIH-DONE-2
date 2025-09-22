@@ -28,7 +28,7 @@ const Navigation = () => {
     { href: "/", label: "Home", icon: Home },
     { href: "/report", label: "Report Issue", icon: FileText },
     { href: "/track", label: "Track Issues", icon: MapPin },
-  ];
+  ].filter(item => !(isAdmin && item.href === "/report"));
 
   const NavLinks = ({ mobile = false }) => (
     <>
