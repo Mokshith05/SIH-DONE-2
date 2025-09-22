@@ -1,0 +1,253 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Civic Issue Reporting System Design System
+Premium civic tech design with royal blue theme
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    /* Core Background & Text */
+    --background: 0 0% 100%;
+    --foreground: 215 25% 27%;
+
+    /* Card & Surface Colors */
+    --card: 0 0% 100%;
+    --card-foreground: 215 25% 27%;
+    --card-hover: 210 30% 98%;
+
+    /* Interactive Elements */
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 25% 27%;
+
+    /* Royal Blue Primary Theme */
+    --primary: 224 76% 48%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 224 76% 42%;
+    --primary-light: 224 76% 95%;
+
+    /* Professional Secondary */
+    --secondary: 210 17% 95%;
+    --secondary-foreground: 215 25% 27%;
+    --secondary-hover: 210 17% 90%;
+
+    /* Subtle Grays */
+    --muted: 210 17% 95%;
+    --muted-foreground: 215 13% 65%;
+    --muted-dark: 215 15% 85%;
+
+    /* Civic Accent Colors */
+    --accent: 210 17% 95%;
+    --accent-foreground: 215 25% 27%;
+
+    /* Status Colors for Issues */
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+    --success-light: 142 76% 95%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    --warning-light: 38 92% 95%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Form & Interactive Elements */
+    --border: 215 20% 90%;
+    --input: 0 0% 100%;
+    --input-border: 215 20% 85%;
+    --ring: 224 76% 48%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Premium Gradients */
+    --gradient-hero: linear-gradient(135deg, hsl(224, 76%, 48%) 0%, hsl(224, 76%, 42%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(0, 0%, 100%) 0%, hsl(210, 30%, 98%) 100%);
+    --gradient-overlay: linear-gradient(135deg, hsl(224, 76%, 48%, 0.9) 0%, hsl(224, 76%, 42%, 0.8) 100%);
+
+    /* Premium Shadows */
+    --shadow-soft: 0 2px 8px hsl(224, 76%, 48%, 0.08);
+    --shadow-medium: 0 4px 16px hsl(224, 76%, 48%, 0.12);
+    --shadow-strong: 0 8px 32px hsl(224, 76%, 48%, 0.16);
+    --shadow-glow: 0 0 32px hsl(224, 76%, 48%, 0.2);
+
+    /* Animation Variables */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  }
+
+  .dark {
+    --background: 215 25% 12%;
+    --foreground: 210 20% 95%;
+
+    --card: 215 25% 15%;
+    --card-foreground: 210 20% 95%;
+    --card-hover: 215 25% 18%;
+
+    --popover: 215 25% 15%;
+    --popover-foreground: 210 20% 95%;
+
+    --primary: 224 76% 55%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 224 76% 48%;
+    --primary-light: 224 76% 20%;
+
+    --secondary: 215 25% 20%;
+    --secondary-foreground: 210 20% 95%;
+    --secondary-hover: 215 25% 25%;
+
+    --muted: 215 25% 20%;
+    --muted-foreground: 215 13% 65%;
+    --muted-dark: 215 25% 25%;
+
+    --accent: 215 25% 20%;
+    --accent-foreground: 210 20% 95%;
+
+    --border: 215 25% 25%;
+    --input: 215 25% 18%;
+    --input-border: 215 25% 30%;
+    --ring: 224 76% 55%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* Smooth scrolling for better UX */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-muted;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50;
+  }
+}
+
+@layer components {
+  /* Premium Button Variants */
+  .btn-hero {
+    @apply bg-gradient-to-r from-primary to-primary-hover text-primary-foreground font-semibold px-8 py-4 rounded-lg shadow-medium hover:shadow-strong transform hover:-translate-y-0.5 transition-all duration-300;
+  }
+
+  .btn-outline-hero {
+    @apply border-2 border-primary text-primary bg-transparent hover:bg-primary hover:text-primary-foreground font-semibold px-8 py-4 rounded-lg transition-all duration-300;
+  }
+
+  /* Status Indicators */
+  .status-submitted {
+    @apply bg-warning-light text-warning border border-warning/20;
+  }
+
+  .status-progress {
+    @apply bg-blue-50 text-blue-600 border border-blue-200;
+  }
+
+  .status-resolved {
+    @apply bg-success-light text-success border border-success/20;
+  }
+
+  /* Card Styles */
+  .card-premium {
+    @apply bg-gradient-to-br from-card to-card-hover border border-border/50 rounded-xl shadow-soft hover:shadow-medium transition-all duration-300;
+  }
+
+  /* Map Markers */
+  .marker-submitted {
+    @apply w-6 h-6 bg-warning rounded-full border-2 border-white shadow-md;
+  }
+
+  .marker-progress {
+    @apply w-6 h-6 bg-blue-500 rounded-full border-2 border-white shadow-md;
+  }
+
+  .marker-resolved {
+    @apply w-6 h-6 bg-success rounded-full border-2 border-white shadow-md;
+  }
+}
+
+@layer utilities {
+  /* Animation Classes */
+  .animate-fade-in {
+    animation: fadeIn 0.6s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.6s ease-out;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 0.4s ease-out;
+  }
+
+  /* Keyframes */
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
